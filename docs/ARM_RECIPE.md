@@ -325,13 +325,7 @@ You'll meet this notation in books and in WPILib's documentation. It says nothin
 The two sentences become `ẋ = Ax + Bu`. Written out in full:
 
 $$
-\underbrace{\begin{bmatrix} \text{velocity} \\ \text{acceleration} \end{bmatrix}}_{\dot{x}}
-=
-\underbrace{\begin{bmatrix} 0 & 1 \\ 0 & -25 \end{bmatrix}}_{A}
-\underbrace{\begin{bmatrix} \text{angle} \\ \text{velocity} \end{bmatrix}}_{x}
-+
-\underbrace{\begin{bmatrix} 0 \\ 3.6 \end{bmatrix}}_{B}
-\underbrace{\text{volts}}_{u}
+\underbrace{\begin{bmatrix} \text{velocity} \cr \text{acceleration} \end{bmatrix}}_{\dot{x}} = \underbrace{\begin{bmatrix} 0 & 1 \cr 0 & -25 \end{bmatrix}}_{A} \underbrace{\begin{bmatrix} \text{angle} \cr \text{velocity} \end{bmatrix}}_{x} + \underbrace{\begin{bmatrix} 0 \cr 3.6 \end{bmatrix}}_{B} \underbrace{\text{volts}}_{u}
 $$
 
 > **Where do 25 and 3.6 come from?** They are `kV/kA` and `1/kA` for this made-up arm, rounded. They're here to show how the notation works. A different mechanism has different numbers, so check these against your own kV and kA from step 4.
