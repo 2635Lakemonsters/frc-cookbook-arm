@@ -175,7 +175,20 @@ It's easiest to read from a plot of `Velocity (rps)` against the time `Angle (de
 - `kV = 12 / top speed`, where top speed is how fast the arm would turn with the motor at its free speed. Convert the free speed to turns per second, and divide by the gearing.
 - `kA = inertia * 2π / torque per volt`. The **moment of inertia** says how hard the arm is to spin up. It's to turning what mass is to moving in a straight line. This arm's is 1.6 kg·m², and CAD can tell you yours. The 2π is there because the physics works in radians and Phoenix works in rotations.
 
-Compare the two values of kV. Put kV and kA into `ArmConstants.java` and run the tests again.
+### Do the two values of kV agree?
+
+The simulated arm is built from the same numbers as your calculation, so apart from mistakes, the two should match almost exactly: **within 2%**.
+
+- **They agree:** your gearing, units and reading are right. Put the calculated kV and kA into `ArmConstants.java` and run the tests again. `MyGainsTest` allows 10%, so it only catches bigger mistakes.
+- **They differ by more:** one of the two is wrong. Don't average them. Check these:
+  - Did you read the velocity at 0°, with `Sim extra mass (kg)` at 0?
+  - Did you subtract your kG from the 2 V before dividing?
+  - Is the free speed in turns per **second**, and divided by the gearing?
+  - Is your velocity in **arm** rotations per second?
+
+**Why it matters:** a kV error becomes a voltage error of `kV error * velocity`. At this arm's cruise speed of 0.5 rotations/s, 2% is only 0.07 V, but 10% is 0.36 V. With kP = 100, 0.36 V puts the arm about 1.3° off during the move.
+
+On a real arm, friction and other losses widen the gap. [Step 7](#step-7-move-to-the-real-robot) says what to expect there.
 
 **Compare with Tuner.** If you have measured kV in volts per *motor* turn per second, divide your kV by the gearing to compare. For a Kraken X60 without FOC, expect about 0.12. If yours is far off, suspect a wrong gear ratio, a units mistake, or a lot of friction.
 
@@ -341,7 +354,7 @@ The [competition checklist](COMPETITION_CHECKLIST.md) has these steps in a form 
    If the result is far from your calculation, don't just accept it. Check the mass, the balance point, the gearing and the zero.
 
    Copy the final values into `ArmConstants.java`. The robot code sends all its gains to the Talon at startup and whenever a tunable changes, so gains typed only into Tuner will be overwritten.
-5. **kV.** Friction would spoil the one-voltage method from step 4, so apply two upward voltages and read the velocity for each as the arm passes horizontal. `kV = (volts2 - volts1) / (velocity2 - velocity1)`. Compare it with your calculation. WPILib's SysId tool is a more thorough way to measure these.
+5. **kV.** Friction would spoil the one-voltage method from step 4, so apply two upward voltages and read the velocity for each as the arm passes horizontal. `kV = (volts2 - volts1) / (velocity2 - velocity1)`. Expect the measured value to be a little higher than the calculated one, because the calculation leaves out losses in the motor and gearbox. Two voltages cancel friction that stays the same at any speed, but not losses that grow with speed. If it is within about 20% of your calculation, use the measured value. If not, check the gearing, the units and whether something is binding. WPILib's SysId tool is a more thorough way to measure these.
 6. **Feedforward only.** Keep kP and kD at 0 and make a slow move. It should roughly follow the profile.
 7. **Feedback.** Start at about a quarter of the LQR gains and work up. Stop when it is good enough.
 8. **Speed.** Raise the profile limits a little at a time.
