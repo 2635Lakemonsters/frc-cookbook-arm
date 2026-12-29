@@ -3,6 +3,7 @@
 The second recipe in a cookbook that teaches FRC students to control mechanisms, working in simulation before real hardware. It follows the structure of the elevator recipe (`../frc-cookbook-elevator`).
 
 - `docs/ARM_RECIPE.md`: the teaching track, a student lesson in simulation
+- `docs/WORKSHEET.md`: a blank sheet for the recipe's calculations, predictions and results. Keep its given values and experiments matching the recipe, and never fill in answers
 - `docs/COMPETITION_CHECKLIST.md`: the competition track, for bringing up a real robot. It uses the same code and the same order, and links to the recipe for explanations. Keep it to about two pages, and keep its links to recipe headings working
 - `docs/BUILD_GUIDE.md`: how to recreate the project from scratch, for teaching
 

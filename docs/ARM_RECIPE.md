@@ -8,7 +8,7 @@ The steps match the elevator recipe. If you've done that one, watch for what's d
 
 **The arm (made up):** one Kraken X60, 60:1 gearing, a CANcoder on the pivot, 6 kg with its balance point 0.45 m from the pivot, and travel from 30° below horizontal to 20° past vertical. All of these are in [`ArmConstants.java`](../src/main/java/first/robot/constants/ArmConstants.java).
 
-For each experiment, **write down your prediction before you run it.** A wrong prediction is where you learn something.
+For each experiment, **write down your prediction before you run it.** A wrong prediction is where you learn something. Record them, and your calculated values, on the [worksheet](WORKSHEET.md).
 
 ## Start the simulator
 
@@ -182,6 +182,8 @@ Compare the two values of kV. Put kV and kA into `ArmConstants.java` and run the
 ### Experiment: no feedback at all
 
 Leave `kP` and `kD` at 0. With kG, kV and kA set, choose Teleoperated and press **C**. Predict first: how close can it get with no PID?
+
+Disable and let the arm drop to the bottom before each try, or the error from one move carries into the next.
 
 Feedforward alone keeps the arm within about 5° of the profile. It ends a degree or two off, and then may creep by up to half a degree per second, because nothing notices small errors. Step 5 fixes that.
 
