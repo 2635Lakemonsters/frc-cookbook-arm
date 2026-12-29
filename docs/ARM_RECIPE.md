@@ -290,27 +290,72 @@ Look at `setHasGamePiece()` in `Arm.java`. The Talon only learns about the new s
 
 ## Step 6: Let LQR choose kP and kD
 
-State-space is a name for the model from step 4.
+So far you have chosen kP and kD by trying values. This step calculates them from your model. It takes three ideas: a way of writing the model, what feedback looks like in it, and a way to score how well it does.
 
-The **state** is what you need to know to predict what happens next. For an arm that is angle and velocity. Leave gravity to kG, and rearrange step 4 for acceleration:
+### The model, as two sentences
 
-```
-change in angle    = velocity
-change in velocity = (-kV/kA) * velocity + (1/kA) * volts
-```
+To predict what the arm does next, you need two numbers: where it is (angle) and how fast it is moving (velocity). Together they are called the **state**. **State-space** just means writing a model as "how does each number in the state change?"
 
-Textbooks stack those two lines into matrices and write `ẋ = Ax + Bu`:
+1. **The angle changes at a rate equal to the velocity.** That's what velocity means.
+2. **The velocity changes at a rate equal to the acceleration.** Get that by solving the step 4 equation for acceleration:
 
 ```
-A = [0    1   ]      B = [0   ]
-    [0   -25.2]          [3.56]
+acceleration = -(kV/kA) * velocity + (1/kA) * volts
 ```
 
-**What about the cosine?** These matrices can't contain one. So gravity stays outside: the feedforward cancels it, and what's left is a simple linear system for the feedback to control.
+Here `volts` means the voltage **on top of** the gravity voltage, `kG * cos(angle)`. The feedforward cancels gravity, so the model can leave it out. It has to: the cosine can't be written in the form below.
 
-Feedback on both states is `volts = kP * (angle error) + kD * (velocity error)`. Textbooks call the pair `[kP kD]` by the name **K**.
+With this arm's numbers, `kV/kA` is about 25 and `1/kA` is about 3.6:
 
-**LQR is a way to choose K.** Instead of guessing gains, you say what you'll accept:
+- If the arm is moving at 1 rotation per second with no extra voltage, it slows at 25 rotations per second every second. The motor itself acts as a brake.
+- Each extra volt speeds it up by 3.6 rotations per second every second.
+
+### The same thing in textbook symbols
+
+You'll meet this notation in books and in WPILib's documentation. It says nothing new.
+
+| Symbol | Say it | Means | Here |
+| --- | --- | --- | --- |
+| `x` | "x" | the state: a list of the two numbers | angle and velocity |
+| `ẋ` | "x dot" | how fast each of those is changing | velocity and acceleration |
+| `u` | "u" | the input: what you control | volts, on top of gravity's share |
+| `A` | | how the state changes on its own | |
+| `B` | | what the input does to it | |
+
+The two sentences become `ẋ = Ax + Bu`. Written out in full:
+
+$$
+\underbrace{\begin{bmatrix} \text{velocity} \\ \text{acceleration} \end{bmatrix}}_{\dot{x}}
+=
+\underbrace{\begin{bmatrix} 0 & 1 \\ 0 & -25 \end{bmatrix}}_{A}
+\underbrace{\begin{bmatrix} \text{angle} \\ \text{velocity} \end{bmatrix}}_{x}
++
+\underbrace{\begin{bmatrix} 0 \\ 3.6 \end{bmatrix}}_{B}
+\underbrace{\text{volts}}_{u}
+$$
+
+> **Where do 25 and 3.6 come from?** They are `kV/kA` and `1/kA` for this made-up arm, rounded. They're here to show how the notation works. A different mechanism has different numbers, so check these against your own kV and kA from step 4.
+
+The square brackets are **matrices**, which are just grids of numbers. To read this, take one row at a time: multiply each number in a row of `A` by the matching entry in `x`, add them up, then add that row of `B` times the volts. It gives back the two sentences:
+
+| Row | Result | = from the angle | + from the velocity | + from the volts |
+| --- | --- | --- | --- | --- |
+| Top | velocity | 0 × angle | 1 × velocity | 0 × volts |
+| Bottom | acceleration | 0 × angle | −25 × velocity | 3.6 × volts |
+
+### Feedback: the same kP and kD
+
+The **error** is where you want to be minus where you are. There is one for each number in the state:
+
+```
+extra volts = kP * (angle error) + kD * (velocity error)
+```
+
+That is the PD controller you already know. Textbooks call the pair `[kP kD]` by the name **K**, and write `u = K * error`.
+
+### LQR: a way to choose K
+
+LQR stands for "linear-quadratic regulator". The idea is to keep score. At every moment there are penalty points for being off target, and for using voltage. You choose what counts as "too much" of each:
 
 ```java
 LQR_ANGLE_ERROR = 5 / 360.0; // 5 degrees, in rotations
@@ -318,7 +363,13 @@ LQR_VELOCITY_ERROR = 0.5;    // rotations/s
 LQR_VOLTS = 6.0;             // V
 ```
 
-In words: "being 5° off is about as bad as using 6 V to fix it." The program prints the answer when it starts: **kP = 382, kD = 12.4**. As a sanity check, `6 V / (5/360) = 432 V per rotation`, which is close.
+**Why penalize voltage?** Without that penalty, the best score would come from enormous gains, correcting every tiny error with all the voltage there is. A real arm can't do that well. The battery only supplies about 12 V, and big gains also amplify sensor noise and react to backlash and flex, so the arm shakes or buzzes. The voltage penalty is how you tell LQR to be gentle: a smaller `LQR_VOLTS` makes voltage more expensive, and gives lower gains.
+
+**What voltage should you start with?** Use **6 V**, half the battery. The error limits come from what the arm has to do, but this one comes from what the motor has to give. The feedforward already uses part of the 12 V to hold and move the arm, so feedback can't count on all of it. Then adjust: if the real arm shakes or buzzes, lower it. If it is steady but sloppy, raise it.
+
+Each of those amounts is worth one penalty point. Twice as much is worth four, because the amounts are squared. LQR uses `A` and `B` to work out the K that gives the lowest total score over the whole move.
+
+So you are saying "being 5° off is about as bad as using 6 V to fix it." The program prints the answer when it starts: **kP = 382, kD = 12.4**. As a sanity check, `6 V / (5/360) = 432 V per rotation`, which is close.
 
 ### Experiment: LQR against your own tuning
 
