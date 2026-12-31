@@ -2,6 +2,8 @@
 
 A lesson and working code that teach FRC students to control a single-jointed arm, first in simulation and then on a real robot. It comes from FRC Team 2635, the Lake Monsters, and other teams are welcome to copy and change it.
 
+Part of the [FRC cookbook](https://github.com/2635Lakemonsters/frc-cookbook), where you'll find all the recipes and the order to do them in.
+
 It follows the elevator recipe in the same cookbook, and adds what an arm needs: gravity that changes with angle, moment of inertia, and an absolute position sensor.
 
 ## Who it is for
